@@ -1,11 +1,11 @@
 server:
-  port: ${PORT:8080}
+  port: ${PORT:8082}
 
 spring:
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/footbase}
     username: ${DATABASE_USERNAME:postgres}
-    password: ${DATABASE_PASSWORD:postgres}
+    password: ${DATABASE_PASSWORD:12345}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -13,6 +13,7 @@ spring:
     open-in-view: false
     properties:
       hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
         jdbc:
           time_zone: UTC
@@ -30,4 +31,8 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
 
+api-football:
+  base-url: https://v3.football.api-sports.io
+  api-key: ${API_FOOTBALL_KEY:255f9c27262014a2754b672833a768a3}
+  enabled: true
 

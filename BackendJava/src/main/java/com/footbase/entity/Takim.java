@@ -65,6 +65,9 @@ public class Takim {
 
     private String logo;
 
+    @Column(name = "api_id", unique = true)
+    private Integer apiId;
+
     @Column(nullable = false)
     private Boolean aktif = true;
 
@@ -104,6 +107,8 @@ public class Takim {
     public void setLogo(String logo) { this.logo = logo; }
     public Boolean getAktif() { return aktif; }
     public void setAktif(Boolean aktif) { this.aktif = aktif; }
+    public Integer getApiId() { return apiId; }
+    public void setApiId(Integer apiId) { this.apiId = apiId; }
     public OffsetDateTime getOlusturulmaZamani() { return olusturulmaZamani; }
     public OffsetDateTime getGuncellenmeZamani() { return guncellenmeZamani; }
 }

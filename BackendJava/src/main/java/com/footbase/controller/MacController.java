@@ -20,8 +20,19 @@ public class MacController {
 
     @GetMapping
     public ResponseEntity<Page<Mac>> listele(@RequestParam(defaultValue = "0") int page,
-                                            @RequestParam(defaultValue = "10") int size) {
+                                            @RequestParam(defaultValue = "10") int size,
+                                            @RequestParam(required = false) Integer leagueId,
+                                            @RequestParam(required = false) Integer season) {
         Pageable pageable = PageRequest.of(page, size);
+        
+        if (leagueId != null && season != null) {
+            try {
+                macServisi.anlikMacGuncelle(leagueId, season);
+            } catch (Exception e) {
+                // Hata olsa bile maç listesini döndür
+            }
+        }
+        
         return ResponseEntity.ok(macServisi.listele(pageable));
     }
 

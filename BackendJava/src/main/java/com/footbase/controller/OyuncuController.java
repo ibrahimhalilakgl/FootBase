@@ -2,6 +2,7 @@ package com.footbase.controller;
 
 import com.footbase.entity.Oyuncu;
 import com.footbase.entity.Oyuncu.Pozisyon;
+import com.footbase.facade.OyuncuDetayFacade;
 import com.footbase.service.OyuncuServisi;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -15,9 +16,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping({"/api/players", "/api/oyuncular"})
 public class OyuncuController {
     private final OyuncuServisi oyuncuServisi;
+    private final OyuncuDetayFacade oyuncuDetayFacade;
 
-    public OyuncuController(OyuncuServisi oyuncuServisi) {
+    public OyuncuController(OyuncuServisi oyuncuServisi, OyuncuDetayFacade oyuncuDetayFacade) {
         this.oyuncuServisi = oyuncuServisi;
+        this.oyuncuDetayFacade = oyuncuDetayFacade;
     }
 
     @GetMapping
@@ -45,6 +48,14 @@ public class OyuncuController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Oyuncu> getir(@PathVariable Long id) { return ResponseEntity.ok(oyuncuServisi.getir(id)); }
+
+    /**
+     * Facade Pattern kullanarak oyuncu detayını, takım bilgisini ve istatistiklerini getirir
+     */
+    @GetMapping("/{id}/detay")
+    public ResponseEntity<?> oyuncuDetayiniGetir(@PathVariable Long id) {
+        return ResponseEntity.ok(oyuncuDetayFacade.oyuncuDetayiniGetir(id));
+    }
 
     @PostMapping
     public ResponseEntity<Oyuncu> olustur(@Valid @RequestBody Oyuncu oyuncu) { return ResponseEntity.ok(oyuncuServisi.olustur(oyuncu)); }

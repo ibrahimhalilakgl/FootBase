@@ -13,12 +13,14 @@ Frontend/.env.*
 
 # Java / Maven
 BackendJava/target/
-BackendJava/.mvn/wrapper/maven-wrapper.jar
+BackendJava/.mvn/
 *.log
 
 # Environment / Secrets
 .env
 .env.*
+# API Keys - application.yml içindeki API key'leri Git'e commit etme!
+# Not: application.yml Git'te olabilir, API key'i environment variable olarak kullan
 
 # Docker
 **/.dockerignore
@@ -27,4 +29,8 @@ BackendJava/.mvn/wrapper/maven-wrapper.jar
 *.tmp
 *.swp
 *.swo
+
+# Data files
+*.csv
+players_*.csv
 

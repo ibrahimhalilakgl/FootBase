@@ -65,6 +65,9 @@ public class Mac {
     @Column(name = "hakem_milliyeti", nullable = false)
     private String hakemMilliyeti;
 
+    @Column(name = "api_id", unique = true)
+    private Integer apiId;
+
     @CreationTimestamp
     @Column(name = "olusturulma_zamani", nullable = false, updatable = false)
     private OffsetDateTime olusturulmaZamani;
@@ -99,6 +102,8 @@ public class Mac {
     public void setHakemAdi(String hakemAdi) { this.hakemAdi = hakemAdi; }
     public String getHakemMilliyeti() { return hakemMilliyeti; }
     public void setHakemMilliyeti(String hakemMilliyeti) { this.hakemMilliyeti = hakemMilliyeti; }
+    public Integer getApiId() { return apiId; }
+    public void setApiId(Integer apiId) { this.apiId = apiId; }
     public OffsetDateTime getOlusturulmaZamani() { return olusturulmaZamani; }
     public OffsetDateTime getGuncellenmeZamani() { return guncellenmeZamani; }
 }

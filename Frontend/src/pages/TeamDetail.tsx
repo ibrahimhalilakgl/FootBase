@@ -1,73 +1,70 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Star, Calendar, MapPin, Trophy, Users, ArrowLeft, Shield } from 'lucide-react';
+import { takimAPI } from '../services/api';
 import './TeamDetail.css';
 
 interface Team {
   id: number;
-  name: string;
-  league: string;
-  country: string;
-  rating: number;
-  founded: number;
-  stadium: string;
-  logo: string;
-  playersCount: number;
-  coach: string;
-  capacity: number;
-  website: string;
-  achievements: string[];
-  squad: {
-    name: string;
-    position: string;
-    number: number;
-    nationality: string;
-  }[];
+  ad: string;
+  lig: string;
+  ulke: string;
+  kurulusYili: number;
+  stadyumAdi: string;
+  stadyumKapasitesi: number;
+  logo?: string;
+  teknikDirektorAdi: string;
+  teknikDirektorMilliyeti: string;
+  renkBirincil: string;
+  renkIkincil: string;
+}
+
+interface Player {
+  id: number;
+  ad: string;
+  pozisyon: string;
+  formaNumarasi: number;
+  milliyet: string;
+  yas: number;
 }
 
 const TeamDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [team, setTeam] = useState<Team | null>(null);
+  const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Mock data - gerçek uygulamada API'den gelecek
-  const mockTeam: Team = {
-    id: 1,
-    name: 'Real Madrid',
-    league: 'La Liga',
-    country: 'İspanya',
-    rating: 4.8,
-    founded: 1902,
-    stadium: 'Santiago Bernabéu',
-    logo: 'https://logos-world.net/wp-content/uploads/2020/06/Real-Madrid-Logo.png',
-    playersCount: 25,
-    coach: 'Carlo Ancelotti',
-    capacity: 81044,
-    website: 'realmadrid.com',
-    achievements: [
-      '14x UEFA Şampiyonlar Ligi',
-      '35x La Liga Şampiyonluğu',
-      '20x Copa del Rey',
-      '5x FIFA Kulüpler Dünya Kupası'
-    ],
-    squad: [
-      { name: 'Thibaut Courtois', position: 'Kaleci', number: 1, nationality: 'Belçika' },
-      { name: 'Dani Carvajal', position: 'Defans', number: 2, nationality: 'İspanya' },
-      { name: 'Éder Militão', position: 'Defans', number: 3, nationality: 'Brezilya' },
-      { name: 'David Alaba', position: 'Defans', number: 4, nationality: 'Avusturya' },
-      { name: 'Jude Bellingham', position: 'Orta Saha', number: 5, nationality: 'İngiltere' },
-      { name: 'Luka Modrić', position: 'Orta Saha', number: 10, nationality: 'Hırvatistan' },
-      { name: 'Vinícius Júnior', position: 'Forvet', number: 7, nationality: 'Brezilya' },
-      { name: 'Karim Benzema', position: 'Forvet', number: 9, nationality: 'Fransa' }
-    ]
+  const pozisyonMap: { [key: string]: string } = {
+    'KALECI': 'Kaleci',
+    'DEFANS': 'Defans',
+    'ORTA_SAHA': 'Orta Saha',
+    'FORVET': 'Forvet'
   };
 
   useEffect(() => {
-    // Simulate API call
-    setTimeout(() => {
-      setTeam(mockTeam);
-      setLoading(false);
-    }, 1000);
+    const yukleTakim = async () => {
+      if (!id) return;
+      try {
+        setLoading(true);
+        setError(null);
+        const [takimData, oyuncuData] = await Promise.all([
+          takimAPI.getir(parseInt(id)),
+          takimAPI.oyunculariniGetir(parseInt(id)).catch(() => [])
+        ]);
+        setTeam(takimData);
+        setPlayers(Array.isArray(oyuncuData) ? oyuncuData : []);
+      } catch (err) {
+        console.error('Takım yüklenemedi:', err);
+        setError('Takım bulunamadı veya yüklenirken bir hata oluştu');
+        setTeam(null);
+        setPlayers([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    yukleTakim();
   }, [id]);
 
   if (loading) {
@@ -78,10 +75,16 @@ const TeamDetail: React.FC = () => {
     );
   }
 
-  if (!team) {
+  if (error || !team) {
     return (
       <div className="container">
-        <div className="error">Takım bulunamadı.</div>
+        <div className="error" style={{ color: 'red', padding: '20px', textAlign: 'center' }}>
+          {error || 'Takım bulunamadı.'}
+        </div>
+        <Link to="/teams" className="back-button">
+          <ArrowLeft size={20} />
+          Takımlara Dön
+        </Link>
       </div>
     );
   }
@@ -96,24 +99,19 @@ const TeamDetail: React.FC = () => {
 
         <div className="team-header">
           <div className="team-logo-container">
-            <img src={team.logo} alt={team.name} className="team-logo" />
+            <img 
+              src={team.logo || 'https://via.placeholder.com/150'} 
+              alt={team.ad} 
+              className="team-logo"
+              onError={(e) => {
+                e.currentTarget.src = 'https://via.placeholder.com/150';
+              }}
+            />
           </div>
           <div className="team-basic-info">
-            <h1 className="team-name">{team.name}</h1>
-            <p className="team-league">{team.league}</p>
-            <p className="team-country">{team.country}</p>
-            <div className="team-rating">
-              <div className="rating-stars">
-                {[...Array(5)].map((_, i) => (
-                  <Star 
-                    key={i} 
-                    size={24} 
-                    fill={i < Math.floor(team.rating) ? '#fbbf24' : 'none'}
-                  />
-                ))}
-              </div>
-              <span className="rating-text">{team.rating}/5</span>
-            </div>
+            <h1 className="team-name">{team.ad}</h1>
+            <p className="team-league">{team.lig}</p>
+            <p className="team-country">{team.ulke}</p>
           </div>
         </div>
 
@@ -123,141 +121,53 @@ const TeamDetail: React.FC = () => {
               <h3>Kulüp Bilgileri</h3>
               <div className="info-item">
                 <Calendar size={20} />
-                <span>Kuruluş: {team.founded}</span>
+                <span>Kuruluş: {team.kurulusYili}</span>
               </div>
               <div className="info-item">
                 <MapPin size={20} />
-                <span>Stadyum: {team.stadium}</span>
+                <span>Stadyum: {team.stadyumAdi}</span>
               </div>
               <div className="info-item">
                 <Users size={20} />
-                <span>Kapasite: {team.capacity.toLocaleString()}</span>
+                <span>Kapasite: {team.stadyumKapasitesi.toLocaleString()}</span>
               </div>
               <div className="info-item">
                 <Shield size={20} />
-                <span>Teknik Direktör: {team.coach}</span>
+                <span>Teknik Direktör: {team.teknikDirektorAdi}</span>
               </div>
               <div className="info-item">
-                <span>Website: {team.website}</span>
+                <span>Teknik Direktör Milliyeti: {team.teknikDirektorMilliyeti}</span>
+              </div>
+              <div className="info-item">
+                <span>Renkler: {team.renkBirincil} / {team.renkIkincil}</span>
               </div>
             </div>
+          </div>
 
-            <div className="info-card">
-              <h3>Başarılar</h3>
-              <div className="achievements-list">
-                {team.achievements.map((achievement, index) => (
-                  <div key={index} className="achievement-item">
-                    <Trophy size={20} />
-                    <span>{achievement}</span>
-                  </div>
+          {players.length > 0 && (
+            <div className="squad-section">
+              <h3>Kadro ({players.length} oyuncu)</h3>
+              <div className="squad-grid">
+                {players.map((player) => (
+                  <Link key={player.id} to={`/player/${player.id}`} className="squad-player" style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <div className="player-number">{player.formaNumarasi}</div>
+                    <div className="player-info">
+                      <div className="player-name">{player.ad}</div>
+                      <div className="player-position">{pozisyonMap[player.pozisyon] || player.pozisyon}</div>
+                      <div className="player-nationality">{player.milliyet}</div>
+                      <div className="player-age">{player.yas} yaş</div>
+                    </div>
+                  </Link>
                 ))}
               </div>
             </div>
-          </div>
+          )}
 
-          <div className="squad-section">
-            <h3>Kadro</h3>
-            <div className="squad-grid">
-              {team.squad.map((player, index) => (
-                <div key={index} className="squad-player">
-                  <div className="player-number">{player.number}</div>
-                  <div className="player-info">
-                    <div className="player-name">{player.name}</div>
-                    <div className="player-position">{player.position}</div>
-                    <div className="player-nationality">{player.nationality}</div>
-                  </div>
-                </div>
-              ))}
+          {players.length === 0 && (
+            <div className="no-squad">
+              <p>Bu takım için henüz oyuncu bilgisi bulunmuyor.</p>
             </div>
-          </div>
-
-          <div className="reviews-section">
-            <h3>Değerlendirmeler</h3>
-            <div className="reviews-summary">
-              <div className="rating-breakdown">
-                <div className="rating-item">
-                  <span>5 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '75%' }}></div>
-                  </div>
-                  <span>75%</span>
-                </div>
-                <div className="rating-item">
-                  <span>4 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '20%' }}></div>
-                  </div>
-                  <span>20%</span>
-                </div>
-                <div className="rating-item">
-                  <span>3 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '3%' }}></div>
-                  </div>
-                  <span>3%</span>
-                </div>
-                <div className="rating-item">
-                  <span>2 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '2%' }}></div>
-                  </div>
-                  <span>2%</span>
-                </div>
-                <div className="rating-item">
-                  <span>1 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '0%' }}></div>
-                  </div>
-                  <span>0%</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="reviews-list">
-              <div className="review-item">
-                <div className="review-header">
-                  <div className="reviewer-info">
-                    <div className="reviewer-avatar">RM</div>
-                    <div>
-                      <div className="reviewer-name">Real Madrid Taraftarı</div>
-                      <div className="review-date">3 gün önce</div>
-                    </div>
-                  </div>
-                  <div className="review-rating">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={16} fill="#fbbf24" />
-                    ))}
-                  </div>
-                </div>
-                <div className="review-text">
-                  "Dünyanın en büyük kulübü! Tarihi başarıları ve kaliteli oyuncuları ile 
-                  her zaman favori takımım."
-                </div>
-              </div>
-
-              <div className="review-item">
-                <div className="review-header">
-                  <div className="reviewer-info">
-                    <div className="reviewer-avatar">FB</div>
-                    <div>
-                      <div className="reviewer-name">Futbol Bilirkişisi</div>
-                      <div className="review-date">1 hafta önce</div>
-                    </div>
-                  </div>
-                  <div className="review-rating">
-                    {[...Array(4)].map((_, i) => (
-                      <Star key={i} size={16} fill="#fbbf24" />
-                    ))}
-                    <Star size={16} fill="none" />
-                  </div>
-                </div>
-                <div className="review-text">
-                  "Real Madrid, futbol dünyasında efsanevi bir konuma sahip. 
-                  Şampiyonlar Ligi'ndeki başarıları takdire şayan."
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 package com.footbase.controller;
 
 import com.footbase.entity.Takim;
+import com.footbase.facade.TakimDetayFacade;
 import com.footbase.service.TakimServisi;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -13,9 +14,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping({"/api/teams", "/api/takimlar"})
 public class TakimController {
     private final TakimServisi takimServisi;
+    private final TakimDetayFacade takimDetayFacade;
 
-    public TakimController(TakimServisi takimServisi) {
+    public TakimController(TakimServisi takimServisi, TakimDetayFacade takimDetayFacade) {
         this.takimServisi = takimServisi;
+        this.takimDetayFacade = takimDetayFacade;
     }
 
     @GetMapping
@@ -27,6 +30,19 @@ public class TakimController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Takim> getir(@PathVariable Long id) { return ResponseEntity.ok(takimServisi.getir(id)); }
+
+    @GetMapping("/{id}/oyuncular")
+    public ResponseEntity<?> takiminOyunculariniGetir(@PathVariable Long id) {
+        return ResponseEntity.ok(takimServisi.takiminOyunculariniGetir(id));
+    }
+
+    /**
+     * Facade Pattern kullanarak takım detayını, oyuncularını ve istatistiklerini getirir
+     */
+    @GetMapping("/{id}/detay")
+    public ResponseEntity<?> takimDetayiniGetir(@PathVariable Long id) {
+        return ResponseEntity.ok(takimDetayFacade.takimDetayiniGetir(id));
+    }
 
     @PostMapping
     public ResponseEntity<Takim> olustur(@Valid @RequestBody Takim takim) { return ResponseEntity.ok(takimServisi.olustur(takim)); }

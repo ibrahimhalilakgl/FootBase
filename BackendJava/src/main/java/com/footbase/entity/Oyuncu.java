@@ -65,6 +65,9 @@ public class Oyuncu {
 
     private String gorsel;
 
+    @Column(name = "api_id", unique = true)
+    private Integer apiId;
+
     @Column(nullable = false)
     private Boolean aktif = true;
 
@@ -102,6 +105,8 @@ public class Oyuncu {
     public void setKirmiziKartlar(Integer kirmiziKartlar) { this.kirmiziKartlar = kirmiziKartlar; }
     public String getGorsel() { return gorsel; }
     public void setGorsel(String gorsel) { this.gorsel = gorsel; }
+    public Integer getApiId() { return apiId; }
+    public void setApiId(Integer apiId) { this.apiId = apiId; }
     public Boolean getAktif() { return aktif; }
     public void setAktif(Boolean aktif) { this.aktif = aktif; }
     public OffsetDateTime getOlusturulmaZamani() { return olusturulmaZamani; }

@@ -10,17 +10,28 @@ import org.springframework.data.repository.query.Param;
 
 public interface OyuncuRepository extends JpaRepository<Oyuncu, Long> {
 
+    @Query("SELECT o FROM Oyuncu o LEFT JOIN FETCH o.takim " +
+            "WHERE (:pozisyon IS NULL OR o.pozisyon = :pozisyon) " +
+            "AND (:takimId IS NULL OR o.takim.id = :takimId)")
+    java.util.List<Oyuncu> araListe(
+            @Param("pozisyon") Pozisyon pozisyon,
+            @Param("takimId") Long takimId
+    );
+    
     @Query("SELECT o FROM Oyuncu o " +
             "WHERE (:pozisyon IS NULL OR o.pozisyon = :pozisyon) " +
-            "AND (:takimId IS NULL OR o.takim.id = :takimId) " +
-            "AND ((:arama) IS NULL OR LOWER(o.ad) LIKE LOWER(CONCAT('%', :arama, '%')) " +
-            "     OR LOWER(o.milliyet) LIKE LOWER(CONCAT('%', :arama, '%')))" )
+            "AND (:takimId IS NULL OR o.takim.id = :takimId)")
     Page<Oyuncu> ara(
             @Param("pozisyon") Pozisyon pozisyon,
             @Param("takimId") Long takimId,
-            @Param("arama") String arama,
             Pageable pageable
     );
+
+    java.util.List<Oyuncu> findByTakimId(Long takimId);
+    
+    java.util.Optional<Oyuncu> findByAdAndTakimId(String ad, Long takimId);
+    
+    java.util.Optional<Oyuncu> findByApiId(Integer apiId);
 }
 
 

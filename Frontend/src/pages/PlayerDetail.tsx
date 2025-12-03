@@ -1,71 +1,60 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Star, Calendar, MapPin, Trophy, Users, ArrowLeft } from 'lucide-react';
+import { oyuncuAPI } from '../services/api';
 import './PlayerDetail.css';
 
 interface Player {
   id: number;
-  name: string;
-  position: string;
-  team: string;
-  rating: number;
-  age: number;
-  nationality: string;
-  image: string;
-  height: number;
-  weight: number;
-  birthDate: string;
-  birthPlace: string;
-  career: {
-    season: string;
-    team: string;
-    goals: number;
-    assists: number;
-    appearances: number;
-  }[];
-  achievements: string[];
+  ad: string;
+  pozisyon: string;
+  takim?: {
+    id: number;
+    ad: string;
+    logo?: string;
+  };
+  yas: number;
+  milliyet: string;
+  gorsel?: string;
+  goller: number;
+  asistler: number;
+  maclar: number;
+  formaNumarasi: number;
+  sariKartlar: number;
+  kirmiziKartlar: number;
 }
 
 const PlayerDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [player, setPlayer] = useState<Player | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Mock data - gerçek uygulamada API'den gelecek
-  const mockPlayer: Player = {
-    id: 1,
-    name: 'Lionel Messi',
-    position: 'Forvet',
-    team: 'Paris Saint-Germain',
-    rating: 4.9,
-    age: 36,
-    nationality: 'Arjantin',
-    image: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=400&fit=crop&crop=face',
-    height: 170,
-    weight: 72,
-    birthDate: '1987-06-24',
-    birthPlace: 'Rosario, Arjantin',
-    career: [
-      { season: '2023-24', team: 'Paris Saint-Germain', goals: 16, assists: 8, appearances: 32 },
-      { season: '2022-23', team: 'Paris Saint-Germain', goals: 21, assists: 20, appearances: 41 },
-      { season: '2021-22', team: 'Paris Saint-Germain', goals: 11, assists: 15, appearances: 34 },
-      { season: '2020-21', team: 'Barcelona', goals: 38, assists: 9, appearances: 47 }
-    ],
-    achievements: [
-      '7x Ballon d\'Or',
-      '4x UEFA Şampiyonlar Ligi',
-      '10x La Liga Şampiyonluğu',
-      '1x FIFA Dünya Kupası',
-      '1x Copa América'
-    ]
+  const pozisyonMap: { [key: string]: string } = {
+    'KALECI': 'Kaleci',
+    'DEFANS': 'Defans',
+    'ORTA_SAHA': 'Orta Saha',
+    'FORVET': 'Forvet'
   };
 
   useEffect(() => {
-    // Simulate API call
-    setTimeout(() => {
-      setPlayer(mockPlayer);
-      setLoading(false);
-    }, 1000);
+    const yukleOyuncu = async () => {
+      if (!id) return;
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await oyuncuAPI.getir(parseInt(id));
+        setPlayer(data);
+      } catch (err) {
+        console.error('Oyuncu yüklenemedi:', err);
+        setError('Oyuncu bulunamadı veya yüklenirken bir hata oluştu');
+        setPlayer(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    yukleOyuncu();
   }, [id]);
 
   if (loading) {
@@ -76,10 +65,16 @@ const PlayerDetail: React.FC = () => {
     );
   }
 
-  if (!player) {
+  if (error || !player) {
     return (
       <div className="container">
-        <div className="error">Oyuncu bulunamadı.</div>
+        <div className="error" style={{ color: 'red', padding: '20px', textAlign: 'center' }}>
+          {error || 'Oyuncu bulunamadı.'}
+        </div>
+        <Link to="/players" className="back-button">
+          <ArrowLeft size={20} />
+          Oyunculara Dön
+        </Link>
       </div>
     );
   }
@@ -94,24 +89,21 @@ const PlayerDetail: React.FC = () => {
 
         <div className="player-header">
           <div className="player-image-container">
-            <img src={player.image} alt={player.name} className="player-image" />
+            <img 
+              src={player.gorsel || 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=400&fit=crop&crop=face'} 
+              alt={player.ad} 
+              className="player-image"
+              onError={(e) => {
+                e.currentTarget.src = 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=400&fit=crop&crop=face';
+              }}
+            />
           </div>
           <div className="player-basic-info">
-            <h1 className="player-name">{player.name}</h1>
-            <p className="player-position">{player.position}</p>
-            <p className="player-team">{player.team}</p>
-            <div className="player-rating">
-              <div className="rating-stars">
-                {[...Array(5)].map((_, i) => (
-                  <Star 
-                    key={i} 
-                    size={24} 
-                    fill={i < Math.floor(player.rating) ? '#fbbf24' : 'none'}
-                  />
-                ))}
-              </div>
-              <span className="rating-text">{player.rating}/5</span>
-            </div>
+            <h1 className="player-name">{player.ad}</h1>
+            <p className="player-position">{pozisyonMap[player.pozisyon] || player.pozisyon}</p>
+            <p className="player-team">{player.takim?.ad || 'Takım Yok'}</p>
+            <p className="player-nationality">{player.milliyet}</p>
+            <p className="player-number">Forma No: {player.formaNumarasi}</p>
           </div>
         </div>
 
@@ -121,142 +113,54 @@ const PlayerDetail: React.FC = () => {
               <h3>Kişisel Bilgiler</h3>
               <div className="info-item">
                 <Calendar size={20} />
-                <span>Yaş: {player.age}</span>
+                <span>Yaş: {player.yas}</span>
               </div>
               <div className="info-item">
                 <MapPin size={20} />
-                <span>Doğum Yeri: {player.birthPlace}</span>
+                <span>Uyruk: {player.milliyet}</span>
               </div>
               <div className="info-item">
-                <span>Boy: {player.height} cm</span>
-              </div>
-              <div className="info-item">
-                <span>Kilo: {player.weight} kg</span>
-              </div>
-              <div className="info-item">
-                <span>Uyruk: {player.nationality}</span>
+                <span>Forma Numarası: {player.formaNumarasi}</span>
               </div>
             </div>
 
             <div className="info-card">
-              <h3>Kariyer İstatistikleri</h3>
+              <h3>İstatistikler</h3>
               <div className="stats-table">
-                <div className="stats-header">
-                  <span>Sezon</span>
-                  <span>Takım</span>
-                  <span>Maç</span>
-                  <span>Gol</span>
-                  <span>Asist</span>
+                <div className="stats-row">
+                  <span>Maçlar</span>
+                  <span>{player.maclar}</span>
                 </div>
-                {player.career.map((season, index) => (
-                  <div key={index} className="stats-row">
-                    <span>{season.season}</span>
-                    <span>{season.team}</span>
-                    <span>{season.appearances}</span>
-                    <span>{season.goals}</span>
-                    <span>{season.assists}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="info-card">
-              <h3>Başarılar</h3>
-              <div className="achievements-list">
-                {player.achievements.map((achievement, index) => (
-                  <div key={index} className="achievement-item">
-                    <Trophy size={20} />
-                    <span>{achievement}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="reviews-section">
-            <h3>Değerlendirmeler</h3>
-            <div className="reviews-summary">
-              <div className="rating-breakdown">
-                <div className="rating-item">
-                  <span>5 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '85%' }}></div>
-                  </div>
-                  <span>85%</span>
+                <div className="stats-row">
+                  <span>Goller</span>
+                  <span>{player.goller}</span>
                 </div>
-                <div className="rating-item">
-                  <span>4 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '12%' }}></div>
-                  </div>
-                  <span>12%</span>
+                <div className="stats-row">
+                  <span>Asistler</span>
+                  <span>{player.asistler}</span>
                 </div>
-                <div className="rating-item">
-                  <span>3 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '2%' }}></div>
-                  </div>
-                  <span>2%</span>
+                <div className="stats-row">
+                  <span>Sarı Kartlar</span>
+                  <span>{player.sariKartlar}</span>
                 </div>
-                <div className="rating-item">
-                  <span>2 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '1%' }}></div>
-                  </div>
-                  <span>1%</span>
-                </div>
-                <div className="rating-item">
-                  <span>1 Yıldız</span>
-                  <div className="rating-bar">
-                    <div className="rating-fill" style={{ width: '0%' }}></div>
-                  </div>
-                  <span>0%</span>
+                <div className="stats-row">
+                  <span>Kırmızı Kartlar</span>
+                  <span>{player.kirmiziKartlar}</span>
                 </div>
               </div>
             </div>
 
-            <div className="reviews-list">
-              <div className="review-item">
-                <div className="review-header">
-                  <div className="reviewer-info">
-                    <div className="reviewer-avatar">FK</div>
-                    <div>
-                      <div className="reviewer-name">Futbol Kolektifi</div>
-                      <div className="review-date">2 gün önce</div>
-                    </div>
-                  </div>
-                  <div className="review-rating">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={16} fill="#fbbf24" />
-                    ))}
-                  </div>
-                </div>
-                <div className="review-text">
-                  "Messi'nin teknik yetenekleri ve oyun zekası gerçekten eşsiz. 
-                  Futbol tarihinin en büyük oyuncularından biri."
+            {player.takim && (
+              <div className="info-card">
+                <h3>Takım</h3>
+                <div className="info-item">
+                  <Users size={20} />
+                  <Link to={`/team/${player.takim.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                    <span>{player.takim.ad}</span>
+                  </Link>
                 </div>
               </div>
-
-              <div className="review-item">
-                <div className="review-header">
-                  <div className="reviewer-info">
-                    <div className="reviewer-avatar">SK</div>
-                    <div>
-                      <div className="reviewer-name">Spor Kanalı</div>
-                      <div className="review-date">1 hafta önce</div>
-                    </div>
-                  </div>
-                  <div className="review-rating">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} size={16} fill="#fbbf24" />
-                    ))}
-                  </div>
-                </div>
-                <div className="review-text">
-                  "Lionel Messi, futbolun Picasso'su. Her maçta sanat eseri yaratıyor."
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
